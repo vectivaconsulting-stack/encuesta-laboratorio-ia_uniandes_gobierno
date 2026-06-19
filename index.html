@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico · Laboratorio de IA · Vectiva Consulting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-base:     #F6F4EF;
+  --bg-surface:  #F0EDE5;
+  --bg-card:     #FCFBF8;
+
+  --text-hero:    #0A0A0A;
+  --text-primary: #4A4642;
+  --text-muted:   #88837D;
+  --text-dim:     #A5B1C2;
+
+  --accent-1: #0052FF; /* Acid Blue */
+  --accent-2: #00C3FF; /* Cyan */
+  --accent-1-light: rgba(0, 82, 255, 0.08);
+
+  --border-light: rgba(0,0,0,0.04);
+  --border-med:   rgba(0,0,0,0.08);
+
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 32px;
+}
+
+html { background-color: var(--bg-base); -webkit-font-smoothing: antialiased; }
+
+body {
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  margin: 0; display: flex; flex-direction: column;
+}
+
+/* Scrollbar Customization */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0, 82, 255, 0.15); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 82, 255, 0.3); }
+
+/* Grain Overlay */
+.grain-overlay {
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.025'/%3E%3C/svg%3E");
+}
+
+/* ═══════════════════════════════════════════
+   FONDOS & PANTALLAS
+═══════════════════════════════════════════ */
+.bg-complex { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: var(--bg-base); }
+.bg-orb {
+  position: absolute; border-radius: 50%; filter: blur(90px);
+  animation: floatOrb 20s ease-in-out infinite alternate; opacity: 0.7;
+}
+.orb-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: radial-gradient(circle, rgba(0, 82, 255, 0.12), transparent 70%); }
+.orb-2 { bottom: -10%; right: -10%; width: 60vw; height: 60vw; background: radial-gradient(circle, rgba(0, 195, 255, 0.12), transparent 70%); animation-delay: -7s; }
+
+@keyframes floatOrb {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(4vw, -4vw) scale(1.05); }
+  100% { transform: translate(-2vw, 2vw) scale(1.1); }
+}
+
+.screen-full {
+  position: fixed; inset: 0; display: flex; justify-content: center; align-items: center;
+  z-index: 50; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+.screen-full.active { opacity: 1; visibility: visible; }
+
+/* Tarjeta Glassmorphism Portada/Gracias */
+.glass-card {
+  background: rgba(252, 251, 248, 0.65);
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 32px;
+  box-shadow: 0 40px 80px rgba(0, 82, 255, 0.05), inset 0 1px 1px rgba(255, 255, 255, 1);
+  padding: 80px 60px; text-align: center; max-width: 800px; width: 90%;
+  position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;
+  transform: translateY(20px); transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.screen-full.active .glass-card { transform: translateY(0); }
+
+/* Framing corners */
+.glass-card::before, .glass-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.glass-card::before {
+  background: 
+    linear-gradient(var(--accent-1), var(--accent-1)) top left / 12px 1px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) top left / 1px 12px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) top right / 12px 1px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) top right / 1px 12px no-repeat;
+  opacity: 0.3; margin: 24px; width: calc(100% - 48px); height: calc(100% - 48px);
+}
+.glass-card::after {
+  background: 
+    linear-gradient(var(--accent-1), var(--accent-1)) bottom left / 12px 1px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) bottom left / 1px 12px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) bottom right / 12px 1px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) bottom right / 1px 12px no-repeat;
+  opacity: 0.3; margin: 24px; width: calc(100% - 48px); height: calc(100% - 48px);
+}
+
+/* Portada Componentes */
+.p-logo { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; margin-bottom: 40px; position: relative; z-index: 2; }
+.p-logo-text { display: flex; flex-direction: column; justify-content: center; text-align: left; }
+.p-logo-name { font-weight: 800; font-size: 16px; letter-spacing: 0.15em; color: var(--text-hero); text-transform: uppercase; line-height: 1; }
+.p-logo-sub { font-weight: 500; font-size: 8px; letter-spacing: 0.25em; color: var(--text-muted); text-transform: uppercase; line-height: 1; margin-top: 3px; }
+.p-logo-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 8px rgba(0, 195, 255, 0.6); }
+
+.p-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 82, 255, 0.15); border-radius: 100px; padding: 6px 16px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.15em; color: var(--accent-1); text-transform: uppercase; margin-bottom: 32px; font-weight: 700;
+}
+.p-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-1); }
+
+.p-title {
+  font-weight: 800; font-size: clamp(48px, 8vw, 76px); color: var(--text-hero); line-height: 1.02; letter-spacing: -0.04em; margin-bottom: 24px; position: relative; z-index: 2;
+}
+.p-title em {
+  font-style: italic; font-weight: 400; color: var(--accent-1);
+  background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.p-desc { font-size: 18px; line-height: 1.6; max-width: 580px; margin-bottom: 48px; position: relative; z-index: 2; }
+
+.btn-main {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%); color: #fff;
+  font-size: 16px; font-weight: 600; padding: 20px 48px; border-radius: 100px; border: none;
+  cursor: pointer; letter-spacing: 0.02em; text-transform: uppercase;
+  box-shadow: 0 12px 32px rgba(0, 82, 255, 0.25), inset 0 1px 1px rgba(255,255,255,0.3);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; z-index: 2; overflow: hidden;
+}
+.btn-main::after {
+  content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  transform: skewX(-20deg); transition: none;
+}
+.btn-main:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 16px 40px rgba(0, 82, 255, 0.35); }
+.btn-main:hover::after { left: 150%; transition: left 0.7s ease; }
+
+/* ═══════════════════════════════════════════
+   SURVEY WRAPPER & PROGRESS BAR
+═══════════════════════════════════════════ */
+.survey-wrapper {
+  display: none; flex-direction: column; width: 100%; max-width: 860px; margin: 0 auto;
+  padding: 60px 20px 120px; flex: 1; z-index: 10; position: relative;
+}
+
+.progress-fixed {
+  position: fixed; bottom: 40px; left: 50%; z-index: 100;
+  transform: translateX(-50%) translateY(100px); transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: rgba(255,255,255,0.7); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255,255,255,0.9); border-radius: 100px;
+  padding: 14px 28px; display: flex; align-items: center; gap: 24px;
+  box-shadow: 0 16px 40px rgba(0, 82, 255, 0.1);
+}
+.progress-fixed.visible { transform: translateX(-50%) translateY(0); }
+.progress-label {
+  font-family: var(--font-mono); font-size: 12px; font-weight: 800;
+  letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-hero);
+}
+.progress-dots { display: flex; gap: 8px; align-items: center; }
+.p-dot { 
+  width: 8px; height: 8px; border-radius: 8px; 
+  background: rgba(0,0,0,0.12); transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); 
+}
+.p-dot.completed { background: var(--accent-1); opacity: 0.5; }
+.p-dot.active { 
+  width: 32px; background: var(--accent-1); 
+  box-shadow: 0 0 12px rgba(0, 82, 255, 0.6); 
+}
+
+/* ═══════════════════════════════════════════
+   STEPS (GLASSMORPHISM CARDS)
+═══════════════════════════════════════════ */
+.step {
+  display: none;
+  background: rgba(252, 251, 248, 0.55);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 32px 80px rgba(0, 82, 255, 0.06), inset 0 1px 1px rgba(255, 255, 255, 1);
+  padding: 64px 80px;
+  margin-bottom: 40px;
+}
+.step.active { display: block; }
+
+/* Animación en Cascada de los q-blocks al entrar */
+.step.active .q-block {
+  opacity: 0; animation: slideUpFade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.step.active .sec-title { opacity: 0; animation: slideUpFade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.step.active .q-block:nth-child(2) { animation-delay: 0.1s; }
+.step.active .q-block:nth-child(3) { animation-delay: 0.2s; }
+.step.active .q-block:nth-child(4) { animation-delay: 0.3s; }
+.step.active .q-block:nth-child(5) { animation-delay: 0.4s; }
+
+@keyframes slideUpFade {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sec-title {
+  font-size: 24px; font-weight: 800; color: var(--text-hero); letter-spacing: -0.02em;
+  display: flex; align-items: center; gap: 16px; margin-bottom: 56px;
+}
+.sec-title-num {
+  font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--accent-1);
+  letter-spacing: 0.1em; background: rgba(255,255,255,0.8); border: 1px solid var(--border-light);
+  padding: 6px 10px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+}
+
+/* ═══════════════════════════════════════════
+   QUESTIONS & INPUTS (BORDERLESS)
+═══════════════════════════════════════════ */
+.q-block { margin-bottom: 64px; position: relative; }
+.q-block:last-child { margin-bottom: 0; }
+
+.q-label {
+  position: relative; font-size: 22px; font-weight: 700; color: var(--text-hero);
+  letter-spacing: -0.01em; line-height: 1.3; margin-bottom: 12px; display: block;
+}
+.q-label-num {
+  position: absolute; left: -44px; top: 2px;
+  font-family: var(--font-mono); font-size: 14px; font-weight: 700;
+  color: var(--accent-1); opacity: 0.4;
+}
+.q-hint { font-size: 15px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.5; font-weight: 500; }
+
+/* Floating Label Inputs */
+.input-floating { position: relative; margin-top: 24px; }
+.q-input-float {
+  width: 100%; border: none; border-bottom: 1px solid var(--border-med);
+  background: transparent; padding: 20px 0 8px;
+  font-family: var(--font-sans); font-size: 20px; color: var(--text-hero);
+  outline: none; transition: border-color 0.3s;
+  resize: none; overflow: hidden; /* For auto-grow textarea */
+}
+.float-label {
+  position: absolute; left: 0; top: 18px; font-size: 18px; color: var(--text-dim);
+  pointer-events: none; transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.q-input-float:focus ~ .float-label,
+.q-input-float:not(:placeholder-shown) ~ .float-label {
+  top: -8px; font-size: 12px; font-weight: 700; color: var(--accent-1); letter-spacing: 0.05em; text-transform: uppercase;
+}
+.input-line {
+  position: absolute; bottom: 0; left: 0; width: 0; height: 2px;
+  background: var(--accent-1); transition: width 0.4s ease;
+}
+.q-input-float:focus ~ .input-line { width: 100%; }
+
+/* ═══════════════════════════════════════════
+   CHIP CARDS (RADIOS/CHECKBOXES)
+═══════════════════════════════════════════ */
+.chip-list { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.chip-label {
+  position: relative; padding: 20px 24px;
+  background: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.9);
+  border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between;
+  font-size: 16px; font-weight: 600; color: var(--text-primary); cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.02); overflow: hidden;
+}
+.chip-label input { position: absolute; opacity: 0; width: 0; height: 0; }
+.chip-label:hover {
+  transform: translateY(-2px); background: rgba(255,255,255,0.9);
+  box-shadow: 0 12px 24px rgba(0, 82, 255, 0.05);
+}
+.chip-label.selected {
+  background: rgba(255,255,255,1); border-color: var(--accent-1); color: var(--text-hero);
+  box-shadow: 0 12px 32px rgba(0, 82, 255, 0.12), inset 0 0 0 1px var(--accent-1);
+}
+
+/* Custom Indicator */
+.chip-indicator {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-med);
+  position: relative; transition: all 0.3s ease; flex-shrink: 0; margin-left: 16px;
+}
+/* Square indicator for checkboxes */
+.chip-label:has(input[type="checkbox"]) .chip-indicator { border-radius: 6px; }
+
+.chip-label.selected .chip-indicator { border-color: var(--accent-1); background: var(--accent-1); }
+.chip-label.selected .chip-indicator::after {
+  content: ''; position: absolute; inset: 0; margin: auto;
+  width: 8px; height: 8px; background: #fff; border-radius: 50%;
+  animation: popIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.chip-label.selected:has(input[type="checkbox"]) .chip-indicator::after {
+  width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-1px, -2px); background: transparent; border-radius: 0;
+}
+
+@keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+
+/* ═══════════════════════════════════════════
+   SCALE (SEGMENTED CONTROL)
+═══════════════════════════════════════════ */
+.scale-wrap {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  margin-top: 24px; background: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.9);
+  border-radius: 100px; padding: 8px 24px; box-shadow: inset 0 2px 8px rgba(0,0,0,0.03);
+}
+.scale-lbl { font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; min-width: 120px; line-height: 1.3; }
+.scale-lbl:last-child { text-align: right; }
+.scale-btns { display: flex; position: relative; gap: 12px; flex: 1; justify-content: space-between; }
+
+.scale-btn {
+  width: 56px; height: 56px; border-radius: 50%; border: none; background: transparent;
+  font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: var(--text-muted);
+  cursor: pointer; transition: color 0.3s ease; z-index: 2; position: relative;
+}
+.scale-btn:hover { color: var(--text-hero); }
+.scale-btn.active { color: #fff; }
+
+.scale-highlighter {
+  position: absolute; top: 0; left: 0; width: 56px; height: 56px;
+  background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%);
+  border-radius: 50%; box-shadow: 0 8px 24px rgba(0, 82, 255, 0.3);
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  z-index: 1; pointer-events: none; opacity: 0;
+}
+.scale-wrap.has-selection .scale-highlighter { opacity: 1; }
+
+/* ═══════════════════════════════════════════
+   NAVIGATION BUTTONS
+═══════════════════════════════════════════ */
+.nav-buttons {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 64px; padding-top: 40px; border-top: 1px solid rgba(0,0,0,0.05);
+}
+.btn-nav {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  font-family: var(--font-sans); font-size: 15px; font-weight: 700;
+  padding: 16px 36px; border-radius: 100px; border: 1px solid transparent;
+  cursor: pointer; transition: all var(--t-fast);
+}
+.btn-next, .btn-submit { background: var(--text-hero); color: #fff; margin-left: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+.btn-next:hover, .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0,0,0,0.2); }
+.btn-prev { background: transparent; color: var(--text-primary); border-color: rgba(0,0,0,0.1); }
+.btn-prev:hover { background: #fff; border-color: transparent; box-shadow: 0 8px 24px rgba(0,0,0,0.05); }
+.btn-submit { background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%); box-shadow: 0 12px 32px rgba(0, 82, 255, 0.25); }
+.btn-submit:hover { box-shadow: 0 16px 40px rgba(0, 82, 255, 0.35); }
+
+/* ═══════════════════════════════════════════
+   GRACIAS & FOOTER
+═══════════════════════════════════════════ */
+.ty-icon {
+  width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 32px;
+  background: linear-gradient(135deg, rgba(0, 82, 255, 0.1) 0%, rgba(0, 195, 255, 0.1) 100%);
+  border: 1px solid rgba(0, 195, 255, 0.2); display: flex; align-items: center; justify-content: center; color: var(--accent-1);
+}
+.ty-icon svg { width: 40px; height: 40px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ty-title { font-size: clamp(36px, 5vw, 48px); font-weight: 800; color: var(--text-hero); margin-bottom: 20px; letter-spacing: -0.02em; }
+.ty-text { font-size: 18px; line-height: 1.6; max-width: 520px; margin: 0 auto; }
+
+.ft {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 32px 0; width: 100%; margin-top: auto;
+}
+.ft-conf { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 600; opacity: 0.6; }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .step { padding: 40px 24px; border-radius: 24px; }
+  .q-label-num { position: relative; left: 0; display: inline-block; margin-right: 8px; margin-bottom: 8px; }
+  .scale-wrap { flex-direction: column; align-items: flex-start; border-radius: 24px; padding: 24px; }
+  .scale-lbl { display: none; }
+  .scale-btns { width: 100%; }
+  .glass-card::before, .glass-card::after { display: none; }
+  .nav-buttons { flex-direction: column-reverse; gap: 16px; }
+  .btn-nav { width: 100%; }
+  .ft { flex-direction: column; gap: 16px; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<div class="grain-overlay"></div>
+<div class="bg-complex">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+</div>
+
+<!-- PORTADA -->
+<div class="screen-full active" id="portada">
+  <div class="glass-card">
+    <a href="https://vectivaconsulting.com" target="_blank" class="p-logo">
+      <div class="p-logo-text"><span class="p-logo-name">Vectiva</span><span class="p-logo-sub">Consulting</span></div>
+      <span class="p-logo-dot"></span>
+    </a>
+    <span class="p-eyebrow">Laboratorio de IA Aplicada</span>
+    <h1 class="p-title">Encuesta de<br><em>Diagnóstico</em></h1>
+    <p class="p-desc">Antes de entrar al Laboratorio, queremos conocerte. Tus respuestas definen los ejercicios que haremos juntos. No hay respuestas correctas ni incorrectas. Toda la información es confidencial.</p>
+    <button type="button" class="btn-main" onclick="startSurvey()">
+      Comenzar Diagnóstico
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+    </button>
+  </div>
+</div>
+
+<!-- FORMULARIO -->
+<div class="progress-fixed" id="progressWrap">
+  <div class="progress-label" id="progressTxt">Paso 1 de 5</div>
+  <div class="progress-dots" id="progressDots">
+    <div class="p-dot active"></div>
+    <div class="p-dot"></div>
+    <div class="p-dot"></div>
+    <div class="p-dot"></div>
+    <div class="p-dot"></div>
+  </div>
+</div>
+
+<div class="survey-wrapper" id="surveyContainer">
+  <form id="mainForm" onsubmit="handleSubmit(event)" novalidate>
+
+    <!-- STEP 1 -->
+    <div class="step" id="step-1">
+      <div class="sec-title"><span class="sec-title-num">01</span> Tu perfil</div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">01</span> ¿Cuál es tu nombre y tu cargo en la Facultad?</label>
+        <div class="input-floating">
+          <input class="q-input-float" type="text" id="nombre" name="nombre" placeholder=" " required />
+          <label class="float-label" for="nombre">Ej. Ana Gómez · Directora de Investigación</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">02</span> ¿Cuál describe mejor tu rol principal?</label>
+        <div class="chip-list">
+          <label class="chip-label"><input type="radio" name="rol" value="Directivo / Decano"> Directivo / Decano <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="rol" value="Director de área o programa"> Director de área o programa <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="rol" value="Rol administrativo de ejecución"> Rol administrativo de ejecución <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="rol" value="Otro rol de soporte académico"> Otro rol de soporte académico <div class="chip-indicator"></div></label>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">03</span> ¿Qué tan familiarizado estás con herramientas de IA hoy?</label>
+        <div class="scale-wrap" id="scale-familiaridad-wrap">
+          <span class="scale-lbl">Ninguna experiencia</span>
+          <div class="scale-btns" id="scale-familiaridad">
+            <div class="scale-highlighter"></div>
+            <button type="button" class="scale-btn" onclick="selectScale('familiaridad',1,this)">1</button>
+            <button type="button" class="scale-btn" onclick="selectScale('familiaridad',2,this)">2</button>
+            <button type="button" class="scale-btn" onclick="selectScale('familiaridad',3,this)">3</button>
+            <button type="button" class="scale-btn" onclick="selectScale('familiaridad',4,this)">4</button>
+            <button type="button" class="scale-btn" onclick="selectScale('familiaridad',5,this)">5</button>
+          </div>
+          <span class="scale-lbl">Uso frecuente</span>
+        </div>
+        <input type="hidden" name="familiaridad" id="familiaridad" />
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">04</span> ¿Has usado alguna herramienta de IA antes? ¿Cuál?</label>
+        <div class="input-floating">
+          <input class="q-input-float" type="text" id="herramienta_actual" name="herramienta_actual" placeholder=" " />
+          <label class="float-label" for="herramienta_actual">Ej. ChatGPT, Copilot, Perplexity... o Ninguna</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button type="button" class="btn-nav btn-next" onclick="nextStep(1)">Siguiente paso</button>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step" id="step-2">
+      <div class="sec-title"><span class="sec-title-num">02</span> Dónde se va tu tiempo</div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">05</span> ¿En cuál de estas tareas sientes que inviertes más tiempo del que deberías?</label>
+        <p class="q-hint">Selecciona hasta 3 opciones.</p>
+        <div class="chip-list">
+          <label class="chip-label"><input type="checkbox" name="tareas" value="Redactar informes, actas o comunicados"> Redactar informes, actas o comunicados <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="checkbox" name="tareas" value="Preparar presentaciones"> Preparar presentaciones <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="checkbox" name="tareas" value="Buscar y resumir información"> Buscar y resumir información <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="checkbox" name="tareas" value="Planificar proyectos o eventos"> Planificar proyectos o eventos <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="checkbox" name="tareas" value="Revisar y aprobar documentos"> Revisar y aprobar documentos <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="checkbox" name="tareas" value="Responder correos"> Responder correos repetitivos <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="checkbox" name="tareas" value="Otra"> Otra (descríbela abajo) <div class="chip-indicator"></div></label>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">06</span> Si marcaste "Otra", ¿cuál es?</label>
+        <div class="input-floating">
+          <input class="q-input-float" type="text" id="otra_tarea" name="otra_tarea" placeholder=" " />
+          <label class="float-label" for="otra_tarea">Describe brevemente esa tarea...</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">07</span> Si pudieras recuperar 2 horas semanales, ¿en qué las invertirías?</label>
+        <div class="input-floating">
+          <textarea class="q-input-float" name="horas_recuperadas" id="horas_recuperadas" rows="1" placeholder=" "></textarea>
+          <label class="float-label" for="horas_recuperadas">Ej. En revisar propuestas, reuniones de equipo...</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button type="button" class="btn-nav btn-prev" onclick="prevStep(2)">Atrás</button>
+        <button type="button" class="btn-nav btn-next" onclick="nextStep(2)">Siguiente paso</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step" id="step-3">
+      <div class="sec-title"><span class="sec-title-num">03</span> Retos reales de tu área</div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">08</span> ¿Cuál es el reto más frecuente que enfrenta tu área en este momento?</label>
+        <p class="q-hint">Sé concreto. Esta respuesta nos ayuda a diseñar ejercicios sobre tu realidad.</p>
+        <div class="input-floating">
+          <textarea class="q-input-float" name="reto_area" id="reto_area" rows="2" placeholder=" " required></textarea>
+          <label class="float-label" for="reto_area">Ej. Tenemos que producir muchos reportes y nos consume tiempo...</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">09</span> ¿Tienes proyectos o documentos activos sobre los que te gustaría practicar?</label>
+        <div class="chip-list">
+          <label class="chip-label"><input type="radio" name="docs_activos" value="Sí, tengo varios"> Sí, tengo varios <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="docs_activos" value="Tengo uno o dos"> Tengo uno o dos <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="docs_activos" value="No tengo nada concreto ahora"> No tengo nada concreto ahora <div class="chip-indicator"></div></label>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">10</span> Si respondiste que sí, ¿qué tipo de documento o proyecto es?</label>
+        <div class="input-floating">
+          <input class="q-input-float" type="text" id="tipo_doc" name="tipo_doc" placeholder=" " />
+          <label class="float-label" for="tipo_doc">Ej. Plan operativo, reporte de acreditación...</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button type="button" class="btn-nav btn-prev" onclick="prevStep(3)">Atrás</button>
+        <button type="button" class="btn-nav btn-next" onclick="nextStep(3)">Siguiente paso</button>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step" id="step-4">
+      <div class="sec-title"><span class="sec-title-num">04</span> Lo que esperas del programa</div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">11</span> ¿Cuál de estas capacidades te parece más urgente desarrollar?</label>
+        <div class="chip-list">
+          <label class="chip-label"><input type="radio" name="capacidad_urgente" value="Configurar un asistente de IA para mi rol"> Configurar un asistente de IA para mi rol <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="capacidad_urgente" value="Generar planes operativos rápidamente"> Generar planes operativos rápidamente <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="capacidad_urgente" value="Detectar errores y sesgos en IA"> Detectar errores y sesgos en respuestas de IA <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="capacidad_urgente" value="Crear presentaciones y síntesis ejecutivas"> Crear presentaciones y síntesis ejecutivas <div class="chip-indicator"></div></label>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">12</span> ¿Qué tan abierto estás a experimentar con IA en tu trabajo diario?</label>
+        <div class="scale-wrap" id="scale-apertura-wrap">
+          <span class="scale-lbl">Cauteloso</span>
+          <div class="scale-btns" id="scale-apertura">
+            <div class="scale-highlighter"></div>
+            <button type="button" class="scale-btn" onclick="selectScale('apertura',1,this)">1</button>
+            <button type="button" class="scale-btn" onclick="selectScale('apertura',2,this)">2</button>
+            <button type="button" class="scale-btn" onclick="selectScale('apertura',3,this)">3</button>
+            <button type="button" class="scale-btn" onclick="selectScale('apertura',4,this)">4</button>
+            <button type="button" class="scale-btn" onclick="selectScale('apertura',5,this)">5</button>
+          </div>
+          <span class="scale-lbl">Muy abierto</span>
+        </div>
+        <input type="hidden" name="apertura" id="apertura" />
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">13</span> ¿Hay algo de la IA que te genere dudas o preocupación?</label>
+        <p class="q-hint">Privacidad, ética, exactitud o no saber por dónde empezar.</p>
+        <div class="input-floating">
+          <textarea class="q-input-float" name="preocupacion" id="preocupacion" rows="1" placeholder=" "></textarea>
+          <label class="float-label" for="preocupacion">Escribe lo que quieras. Todo es bienvenido.</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button type="button" class="btn-nav btn-prev" onclick="prevStep(4)">Atrás</button>
+        <button type="button" class="btn-nav btn-next" onclick="nextStep(4)">Siguiente paso</button>
+      </div>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="step" id="step-5">
+      <div class="sec-title"><span class="sec-title-num">05</span> Un poco más</div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">14</span> ¿Qué tipo de información manejas con mayor frecuencia en tu día a día?</label>
+        <p class="q-hint">Selecciona todas las que apliquen.</p>
+        <div class="chip-list">
+          <label class="chip-label"><input type="checkbox" name="tipo_info" value="Documentos académicos y normativos"> Documentos académicos y normativos <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="checkbox" name="tipo_info" value="Datos numéricos o reportes de gestión"> Datos numéricos o reportes de gestión <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="checkbox" name="tipo_info" value="Comunicaciones internas y correos"> Comunicaciones internas y correos <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="checkbox" name="tipo_info" value="Planes de trabajo y cronogramas"> Planes de trabajo y cronogramas <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="checkbox" name="tipo_info" value="Propuestas de investigación o acreditación"> Propuestas de investigación o acreditación <div class="chip-indicator"></div></label>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label"><span class="q-label-num">15</span> ¿Hay algo más que quieras que sepamos antes del Laboratorio?</label>
+        <div class="input-floating">
+          <textarea class="q-input-float" name="libre" id="libre" rows="1" placeholder=" "></textarea>
+          <label class="float-label" for="libre">Cualquier contexto o duda adicional...</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button type="button" class="btn-nav btn-prev" onclick="prevStep(5)">Atrás</button>
+        <button type="submit" class="btn-nav btn-submit">
+          Enviar diagnóstico
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
+      </div>
+    </div>
+
+  </form>
+
+  <footer class="ft">
+    <span class="ft-conf">Confidencial · Vectiva Consulting · 2026</span>
+    <a href="https://vectivaconsulting.com" target="_blank" class="p-logo" style="margin-bottom:0; opacity:0.6;">
+      <div class="p-logo-text"><span class="p-logo-name" style="font-size:11px;">Vectiva</span><span class="p-logo-sub" style="font-size:6px;">Consulting</span></div>
+      <span class="p-logo-dot" style="width:4px; height:4px;"></span>
+    </a>
+  </footer>
+</div>
+
+<!-- GRACIAS -->
+<div class="screen-full" id="gracias">
+  <div class="glass-card">
+    <div class="ty-icon"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+    <h2 class="ty-title">¡Diagnóstico enviado!</h2>
+    <p class="ty-text">El equipo de Vectiva revisará tu información antes de la primera sesión para que los ejercicios hablen directamente de tu trabajo.<br><br>Nos vemos en el Laboratorio.</p>
+  </div>
+</div>
+
+<script>
+const TOTAL_STEPS = 5;
+let currentStep = 1;
+
+function startSurvey() {
+  const portada = document.getElementById('portada');
+  portada.classList.remove('active');
+  setTimeout(() => {
+    portada.style.display = 'none';
+    document.getElementById('surveyContainer').style.display = 'flex';
+    document.getElementById('progressWrap').classList.add('visible');
+    showStep(currentStep);
+  }, 800);
+}
+
+function showStep(step) {
+  for (let i = 1; i <= TOTAL_STEPS; i++) document.getElementById('step-' + i).classList.remove('active');
+  document.getElementById('step-' + step).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateProgressBar(step);
+}
+
+function nextStep(current) {
+  if (current === 1 && !document.getElementById('nombre').value.trim()) { alert("Por favor, indícanos tu nombre y cargo para continuar."); return; }
+  if (current === 3 && !document.getElementById('reto_area').value.trim()) { alert("Por favor, cuéntanos un reto frecuente de tu área."); return; }
+  currentStep = current + 1; showStep(currentStep);
+}
+function prevStep(current) { currentStep = current - 1; showStep(currentStep); }
+
+function updateProgressBar(step) {
+  document.getElementById('progressTxt').textContent = 'Paso ' + step + ' de ' + TOTAL_STEPS;
+  const dots = document.querySelectorAll('.p-dot');
+  dots.forEach((dot, index) => {
+    dot.className = 'p-dot'; // reset
+    if (index + 1 < step) {
+      dot.classList.add('completed');
+    } else if (index + 1 === step) {
+      dot.classList.add('active');
+    }
+  });
+}
+
+/* ── Logic for Chips & Scales ── */
+const scaleValues = {};
+function selectScale(name, val, btn) {
+  scaleValues[name] = val;
+  document.getElementById(name).value = val;
+  const parent = document.getElementById('scale-' + name);
+  parent.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  
+  const wrap = btn.closest('.scale-wrap');
+  wrap.classList.add('has-selection');
+  
+  // Move highlighter
+  const highlighter = parent.querySelector('.scale-highlighter');
+  const btnRect = btn.getBoundingClientRect();
+  const parentRect = parent.getBoundingClientRect();
+  highlighter.style.transform = `translateX(${btnRect.left - parentRect.left}px)`;
+}
+
+// Auto-resize for textareas
+document.querySelectorAll('textarea').forEach(tx => {
+  tx.addEventListener("input", function() {
+    this.style.height = 'auto';
+    this.style.height = (this.scrollHeight) + 'px';
+  });
+});
+
+document.querySelectorAll('.chip-label input').forEach(inp => {
+  inp.addEventListener('change', function(e) {
+    if (this.type === 'radio') {
+      const name = this.name;
+      document.querySelectorAll(`input[name="${name}"]`).forEach(r => r.closest('.chip-label').classList.remove('selected'));
+    } else if (this.type === 'checkbox' && this.name === 'tareas') {
+      if (document.querySelectorAll('input[name="tareas"]:checked').length > 3) {
+        this.checked = false; e.preventDefault(); return;
+      }
+    }
+    
+    if (this.checked) {
+      this.closest('.chip-label').classList.add('selected');
+      if (this.type === 'radio') {
+        const auto = { 'rol': 1, 'docs_activos': 3, 'capacidad_urgente': 4 };
+        if (auto[this.name]) setTimeout(() => nextStep(auto[this.name]), 400);
+      }
+    } else {
+      this.closest('.chip-label').classList.remove('selected');
+    }
+  });
+});
+
+function handleSubmit(e) {
+  e.preventDefault();
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzTuvqfLvaYQH7Y7NARPOoVWED05sHqPMIvNNY543zCa-n36qtNGIcXvBjZxfmwYeXX/exec';
+  const data = new FormData(e.target);
+  const params = new URLSearchParams();
+
+  const camposSimples = [
+    'nombre', 'rol', 'familiaridad', 'herramienta_actual', 'horas_recuperadas',
+    'reto_area', 'docs_activos', 'tipo_doc', 'capacidad_urgente', 'apertura',
+    'preocupacion', 'libre', 'otra_tarea'
+  ];
+  camposSimples.forEach(name => {
+    if (data.get(name)) params.append(name, data.get(name));
+  });
+
+  const tareas = data.getAll('tareas');
+  if (tareas.length) params.append('tareas', tareas.join(', '));
+
+  const tipoInfo = data.getAll('tipo_info');
+  if (tipoInfo.length) params.append('tipo_info', tipoInfo.join(', '));
+
+  fetch(APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: params })
+    .then(showThankYou).catch(showThankYou);
+}
+
+function showThankYou() {
+  document.getElementById('surveyContainer').style.display = 'none';
+  document.getElementById('progressWrap').classList.remove('visible');
+  document.getElementById('gracias').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
