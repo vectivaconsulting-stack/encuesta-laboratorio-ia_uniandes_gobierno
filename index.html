@@ -422,10 +422,16 @@ body {
   .scale-highlighter { width: 44px; height: 44px; }
 
   .glass-card::before, .glass-card::after { display: none; }
-  .nav-buttons { flex-direction: column-reverse; gap: 16px; }
+  .nav-buttons { flex-direction: column-reverse; gap: 16px; margin-top: 40px; padding-top: 32px; }
   .btn-nav { width: 100%; font-size: 16px; padding: 14px 24px; }
   .ft { flex-direction: column; gap: 16px; text-align: center; }
-  .progress-fixed { bottom: 20px; padding: 10px 20px; gap: 16px; }
+  
+  /* Sleek Progress Bar for Mobile */
+  .progress-fixed { bottom: 24px; padding: 12px 24px; gap: 0; }
+  .progress-label { display: none; } /* Hide text to make it just dots */
+  .p-dot { width: 6px; height: 6px; }
+  .p-dot.active { width: 24px; }
+  
   .scroll-indicator { bottom: 85px; padding: 8px 14px; font-size: 12px; }
   .ty-title { font-size: 32px; }
 }
