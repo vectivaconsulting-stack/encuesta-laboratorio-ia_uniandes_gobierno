@@ -744,16 +744,15 @@ document.querySelectorAll('.chip-label input').forEach(inp => {
       document.querySelectorAll(`input[name="${name}"]`).forEach(r => r.closest('.chip-label').classList.remove('selected'));
     } else if (this.type === 'checkbox' && this.name === 'tareas') {
       if (document.querySelectorAll('input[name="tareas"]:checked').length > 3) {
-        this.checked = false; e.preventDefault(); return;
+        this.checked = false; 
+        this.closest('.chip-label').classList.remove('selected');
+        alert("Solo puedes seleccionar un máximo de 3 opciones.");
+        return;
       }
     }
     
     if (this.checked) {
       this.closest('.chip-label').classList.add('selected');
-      if (this.type === 'radio') {
-        const auto = { 'rol': 1, 'docs_activos': 3, 'capacidad_urgente': 4 };
-        if (auto[this.name]) setTimeout(() => nextStep(auto[this.name]), 400);
-      }
     } else {
       this.closest('.chip-label').classList.remove('selected');
     }
@@ -762,6 +761,15 @@ document.querySelectorAll('.chip-label input').forEach(inp => {
 
 function handleSubmit(e) {
   e.preventDefault();
+  
+  const submitBtn = document.querySelector('.btn-submit');
+  if (submitBtn) {
+    submitBtn.innerHTML = 'Enviando diagnóstico...';
+    submitBtn.style.opacity = '0.7';
+    submitBtn.style.cursor = 'wait';
+    submitBtn.disabled = true;
+  }
+
   const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzTuvqfLvaYQH7Y7NARPOoVWED05sHqPMIvNNY543zCa-n36qtNGIcXvBjZxfmwYeXX/exec';
   const data = new FormData(e.target);
   const params = new URLSearchParams();
